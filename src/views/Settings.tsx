@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useColorMode } from '../theme';
 import Switch from '@mui/material/Switch';
-import { Plus, X, RotateCcw, Tag, FlaskConical, ChevronRight, ChevronDown, Edit2, Palette, ExternalLink, ArrowUpRight, Sparkles, FileCode, Check, Database, Terminal, RefreshCw, ArrowUpCircle, CheckCircle2, History, GitCommit, Plane, Info, MessageSquarePlus, Bug, Lightbulb, GitPullRequest, Sliders, Moon, Sun, ShieldCheck, Fingerprint, Lock, KeyRound, Smartphone, EyeOff, Eye, ArrowLeft, Search, ScanFace, Keyboard as KeyboardIcon, Coins, Wallet, Layout, Download } from 'lucide-react';
+import { Plus, X, RotateCcw, Tag, FlaskConical, ChevronRight, ChevronDown, Edit2, Palette, ExternalLink, ArrowUpRight, Sparkles, FileCode, Check, Database, Terminal, RefreshCw, ArrowUpCircle, CheckCircle2, History, GitCommit, Plane, Info, MessageSquarePlus, Bug, Lightbulb, GitPullRequest, Sliders, Moon, Sun, ShieldCheck, Fingerprint, Lock, KeyRound, Smartphone, EyeOff, Eye, ArrowLeft, Search, ScanFace, Keyboard as KeyboardIcon, Coins, Wallet, Layout, Download, Camera } from 'lucide-react';
 import { useStore } from '../store';
 import { useFirebase } from '../context/FirebaseContext';
 import DataManagementDrawer from '../components/DataManagementDrawer';
@@ -1012,7 +1012,7 @@ export default function Settings({
   const showDataSection = showData || showFirebase;
 
   const showSecurity = matches(['security', 'privacy', 'pin', 'biometric', 'fingerprint', 'lock', 'face id']);
-  const showAdvanced = matches(['advanced', 'features', 'ai assistant', 'gemini', 'autopay', 'recurring', 'trips', 'splits', 'dummy', 'sample']);
+  const showAdvanced = matches(['advanced', 'features', 'ai assistant', 'gemini', 'autopay', 'recurring', 'trips', 'splits', 'dummy', 'sample', 'scan bill', 'scan receipt', 'ocr', 'camera']);
   const showAppInfo = matches(['app info', 'version', 'updates', 'release notes', 'guide', 'tutorial', 'license', 'about', 'report bug', 'feature request', 'feedback', 'support', 'contact']);
   const showDev = matches(['developer', 'dev', 'experimental', 'sql', 'database']);
   const showSystemSection = showSecurity || showAdvanced || showAppInfo || showDev;
@@ -3116,7 +3116,28 @@ export default function Settings({
                   </div>
                 </div>
 
+                {/* 5. Scan Bill / Receipt (OCR) */}
+                <div className="drawer-setting-card">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                    <div className="drawer-card-icon">
+                      <Camera size={18} />
+                    </div>
+                    <div className="drawer-card-info">
+                      <div className="drawer-card-title">Scan Bill / Receipt</div>
+                      <div className="drawer-card-sub">Camera & OCR receipt scanner</div>
+                    </div>
+                  </div>
 
+                  <Switch
+                    className="custom-toggle-switch"
+                    checked={settings.enableScanBill ?? false}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      updateSettings({ enableScanBill: enabled });
+                      showToast(enabled ? 'Scan bill feature enabled' : 'Scan bill feature disabled');
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>,

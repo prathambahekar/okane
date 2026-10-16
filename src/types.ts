@@ -160,6 +160,7 @@ export interface Settings {
   hideNavLabels?: boolean; // Hide text labels under bottom navigation bar (default: true)
   enableDummyData?: boolean; // Toggle dummy/sample data generation options (default: false)
   enableOkaneSetup?: boolean; // Developer switch: Enable initial onboarding setup flow (default: false)
+  enableScanBill?: boolean; // Scan Bill / Receipt (OCR) feature toggle (default: false)
   hasCompletedOnboarding?: boolean; // First launch introductory carousel status
   overallMonthlyBudget?: number; // Optional overall total monthly budget
   categoryBudgets?: Record<string, number>; // Optional direct category name to budget mapping

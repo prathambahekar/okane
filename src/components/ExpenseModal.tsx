@@ -955,7 +955,7 @@ export default function ExpenseModal({ expense, initialData, onClose, zIndex }: 
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {!expense && (
+            {!expense && Boolean(s.enableScanBill) && (
               <button
                 type="button"
                 onClick={() => {

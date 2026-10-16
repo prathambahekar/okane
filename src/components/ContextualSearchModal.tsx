@@ -124,7 +124,7 @@ const SETTINGS_SEARCH_ITEMS: SettingsSearchItem[] = [
     subtitle: 'Envelopes budget, autopay & trip splits',
     category: 'Features',
     icon: Sparkles,
-    tags: ['advanced', 'envelopes', 'envelope', 'budget', 'budgeting', 'autopay', 'rules', 'trips', 'split', 'splits', 'group', 'travel', 'features']
+    tags: ['advanced', 'envelopes', 'envelope', 'budget', 'budgeting', 'autopay', 'rules', 'trips', 'split', 'splits', 'group', 'travel', 'features', 'scan', 'receipt', 'camera', 'ocr', 'scan bill', 'scan receipt']
   },
   {
     id: 'dev-mode',

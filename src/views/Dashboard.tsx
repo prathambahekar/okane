@@ -210,15 +210,17 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
             <Calendar size={15} />
             <span>Monthly Report</span>
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => window.dispatchEvent(new CustomEvent('app-open-scan-receipt'))}
-            title="Scan bill or receipt with OCR"
-          >
-            <Camera size={15} />
-            <span>Scan Bill</span>
-          </button>
+          {Boolean(db.settings?.enableScanBill) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => window.dispatchEvent(new CustomEvent('app-open-scan-receipt'))}
+              title="Scan bill or receipt with OCR"
+            >
+              <Camera size={15} />
+              <span>Scan Bill</span>
+            </button>
+          )}
           <button className="btn btn-primary" onClick={onAddExpense}>
             <Plus size={16} />
             <span>Add Expense</span>

@@ -101,11 +101,13 @@ function AppInner() {
 
   useEffect(() => {
     const handleOpenScanReceipt = () => {
-      setShowScanReceiptModal(true);
+      if (db.settings?.enableScanBill) {
+        setShowScanReceiptModal(true);
+      }
     };
     window.addEventListener('app-open-scan-receipt', handleOpenScanReceipt);
     return () => window.removeEventListener('app-open-scan-receipt', handleOpenScanReceipt);
-  }, []);
+  }, [db.settings?.enableScanBill]);
 
   useEffect(() => {
     const handleOpenIntro = () => {
@@ -336,6 +338,7 @@ function AppInner() {
   const searchLocation = db.settings?.searchLocation ?? 'topbar';
   const enableSplitTrips = db.settings?.enableSplitTrips ?? false;
   const enableAutopay = db.settings?.enableAutopay ?? false;
+  const enableScanBill = db.settings?.enableScanBill ?? false;
 
   useEffect(() => {
     if (view === 'split-trips' && !enableSplitTrips) {
@@ -1142,31 +1145,33 @@ function AppInner() {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    id="topbar-scan-btn"
-                    className="btn-icon topbar-scan-btn"
-                    onClick={() => setShowScanReceiptModal(true)}
-                    style={{
-                      position: 'relative',
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      background: 'transparent',
-                      border: '1px solid transparent',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--text)',
-                      flexShrink: 0,
-                      transition: 'transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease',
-                    }}
-                    title="Scan Bill / Receipt (OCR)"
-                    aria-label="Scan Bill"
-                  >
-                    <Camera size={19} />
-                  </button>
+                  {enableScanBill && (
+                    <button
+                      type="button"
+                      id="topbar-scan-btn"
+                      className="btn-icon topbar-scan-btn"
+                      onClick={() => setShowScanReceiptModal(true)}
+                      style={{
+                        position: 'relative',
+                        width: 36,
+                        height: 36,
+                        borderRadius: '50%',
+                        background: 'transparent',
+                        border: '1px solid transparent',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--text)',
+                        flexShrink: 0,
+                        transition: 'transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease',
+                      }}
+                      title="Scan Bill / Receipt (OCR)"
+                      aria-label="Scan Bill"
+                    >
+                      <Camera size={19} />
+                    </button>
+                  )}
 
                   <NotificationBell onNavigate={navigate} />
                 </>

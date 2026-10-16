@@ -363,15 +363,17 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
           </button>
         </div>
         <div className="page-header-actions desktop-only" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => window.dispatchEvent(new CustomEvent('app-open-scan-receipt'))}
-            title="Scan bill or receipt with OCR"
-          >
-            <Camera size={15} />
-            <span>Scan Bill</span>
-          </button>
+          {Boolean(db.settings?.enableScanBill) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => window.dispatchEvent(new CustomEvent('app-open-scan-receipt'))}
+              title="Scan bill or receipt with OCR"
+            >
+              <Camera size={15} />
+              <span>Scan Bill</span>
+            </button>
+          )}
           <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
             <Plus size={16} /> Add Expense
           </button>
