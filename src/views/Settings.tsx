@@ -4,7 +4,6 @@ import { useColorMode } from '../theme';
 import Switch from '@mui/material/Switch';
 import { Plus, X, RotateCcw, Tag, FlaskConical, ChevronRight, ChevronDown, Edit2, Palette, ExternalLink, ArrowUpRight, Sparkles, FileCode, Check, Database, Terminal, RefreshCw, ArrowUpCircle, CheckCircle2, History, GitCommit, Plane, Info, MessageSquarePlus, Bug, Lightbulb, GitPullRequest, Sliders, Moon, Sun, ShieldCheck, Fingerprint, Lock, KeyRound, Smartphone, EyeOff, Eye, ArrowLeft, Search, ScanFace, Keyboard as KeyboardIcon, Coins, Wallet, Layout, Download, Camera } from 'lucide-react';
 import { useStore } from '../store';
-import { useFirebase } from '../context/FirebaseContext';
 import DataManagementDrawer from '../components/DataManagementDrawer';
 import { CURRENCIES, DEFAULT_CATEGORIES, FRIEND_PALETTE, importSQLDumpString, seedSampleData, resetAndSeedSampleData } from '../db';
 import type { Category, AppDB, ViewName } from '../types';
@@ -414,7 +413,6 @@ export default function Settings({
   }, [currencySearchQuery]);
   const [showDataSheet, setShowDataSheet] = useState(false);
   const [showFirebaseSheet, setShowFirebaseSheet] = useState(false);
-  const { user: firebaseUser } = useFirebase();
   const [showVersionSheet, setShowVersionSheet] = useState(false);
   const [showFeedbackSheet, setShowFeedbackSheet] = useState(false);
   const [showSecuritySheet, setShowSecuritySheet] = useState(false);
@@ -2681,7 +2679,7 @@ export default function Settings({
                     <div className="settings-card-text">
                       <h2 className="settings-card-title">Data Management</h2>
                       <p className="settings-card-sub">
-                        {firebaseUser ? (firebaseUser.email || 'Cloud synced & local') : 'Local backup & cloud sync'}
+                        Local backup &amp; restore
                       </p>
                     </div>
                   </div>
@@ -2693,14 +2691,13 @@ export default function Settings({
                         fontWeight: 600,
                         padding: '3px 8px',
                         borderRadius: 'var(--radius-full)',
-                        background: firebaseUser ? 'rgba(16, 185, 129, 0.1)' : 'var(--surface2)',
-                        color: firebaseUser ? '#10b981' : 'var(--text-3)',
-                        border: '1px solid',
-                        borderColor: firebaseUser ? 'rgba(16, 185, 129, 0.25)' : 'var(--border)',
+                        background: 'var(--surface2)',
+                        color: 'var(--text-3)',
+                        border: '1px solid var(--border)',
                         marginRight: 4,
                       }}
                     >
-                      {firebaseUser ? 'Synced' : 'Local'}
+                      Local
                     </span>
                     <ChevronRight className="settings-card-arrow" size={18} />
                   </div>
