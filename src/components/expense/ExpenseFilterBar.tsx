@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { Category, Wallet } from '../../types';
 import CategoryIcon from '../CategoryIcon';
+import { ADJUSTMENT_CATEGORY, UNSORTED_CATEGORY } from '../../utils';
 
 interface Props {
   search?: string;
@@ -410,6 +411,37 @@ export const ExpenseFilterBar: React.FC<Props> = ({
                   >
                     <CategoryIcon category={c.name} size={14} />
                     <span>{c.name}</span>
+                  </button>
+                );
+              })}
+
+              {[UNSORTED_CATEGORY, ADJUSTMENT_CATEGORY].map(specialCat => {
+                const isSelected = catFilter === specialCat;
+                const alreadyIncluded = categories.some(c => c.name.toLowerCase() === specialCat.toLowerCase());
+                if (alreadyIncluded) return null;
+                return (
+                  <button
+                    key={specialCat}
+                    type="button"
+                    onClick={() => setCatFilter(isSelected ? '' : specialCat)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '7px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: 'var(--fs-xs)',
+                      fontWeight: isSelected ? 700 : 550,
+                      backgroundColor: isSelected ? 'var(--accent)' : 'var(--surface2)',
+                      color: isSelected ? 'var(--accent-contrast)' : 'var(--text-2)',
+                      border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                      boxShadow: isSelected ? '0 2px 8px var(--accent-soft)' : 'none',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <CategoryIcon category={specialCat} size={14} />
+                    <span>{specialCat}</span>
                   </button>
                 );
               })}

@@ -1,6 +1,6 @@
 import type { AppDB } from '../types';
 import { expenseWalletDelta, expenseFlow } from '../db';
-import { cleanExpenseDescription } from '../utils';
+import { cleanExpenseDescription, isAdjustmentExpense } from '../utils';
 
 export interface MonthReportCategory {
   name: string;
@@ -174,6 +174,7 @@ export function calculateMonthReport(db: AppDB, yearMonth: string): MonthReportD
   (db.expenses || []).forEach(e => {
     if (e.date >= monthStartIso && e.date <= monthEndIso) {
       const isTransfer = e.category === 'Transfer';
+      const isAdjustment = isAdjustmentExpense(e);
       const isIncoming = expenseFlow(e) === 'in';
       const amt = Number(e.amount) || 0;
       if (amt <= 0) return;
@@ -181,7 +182,7 @@ export function calculateMonthReport(db: AppDB, yearMonth: string): MonthReportD
       const dayNum = parseInt(e.date.slice(8, 10), 10);
       const dayEntry = dailyActivityMap.get(dayNum);
 
-      // Wallet level tracking
+      // Wallet level tracking (includes Adjustments so real balances stay exact)
       const wId = e.walletId;
       if (wId && targetWalletIds.has(wId)) {
         const delta = expenseWalletDelta(e, db);
@@ -192,8 +193,8 @@ export function calculateMonthReport(db: AppDB, yearMonth: string): MonthReportD
         }
       }
 
-      // If personal or split expense (excluding internal wallet transfers)
-      if (!isTransfer) {
+      // If personal or split expense (excluding internal wallet transfers and balance adjustments)
+      if (!isTransfer && !isAdjustment) {
         if (isIncoming) {
           moneyIn += amt;
           inflowCount++;

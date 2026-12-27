@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../store';
-import { groupExpenses, getGroupedExpenseAmount, type GroupedExpense } from '../utils';
+import { groupExpenses, getGroupedExpenseAmount, isAdjustmentExpense, type GroupedExpense } from '../utils';
 import ExpenseModal from '../components/ExpenseModal';
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer';
 import DailyWalletBalanceDrawer from '../components/DailyWalletBalanceDrawer';
@@ -86,7 +86,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   const allCategoryNames = useMemo(() => {
     return (db.settings?.categories || [])
       .map((c) => c.name)
-      .filter((n) => n.toLowerCase() !== 'refund' && n.toLowerCase() !== 'transfer');
+      .filter((n) => n.toLowerCase() !== 'refund' && n.toLowerCase() !== 'transfer' && n.toLowerCase() !== 'adjustment');
   }, [db.settings?.categories]);
 
   const isAllCategoriesSelected = useMemo(() => {
@@ -148,7 +148,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   // Check if current week has any logged outflow spending
   const hasCurrentWeekSpending = useMemo(() => {
     return expenses.some(exp => {
-      if (exp.flow !== 'out') return false;
+      if (exp.flow !== 'out' || isAdjustmentExpense(exp)) return false;
       const expDate = (exp.date || '').slice(0, 10);
       return expDate >= currentWeekMonStr && expDate <= currentWeekSunStr;
     });
@@ -157,7 +157,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   // When no spending for current week is found, default to previous week so the analytics page isn't empty
   const [activeWeekMonStr, setActiveWeekMonStr] = useState<string>(() => {
     const hasSpending = expenses.some(exp => {
-      if (exp.flow !== 'out') return false;
+      if (exp.flow !== 'out' || isAdjustmentExpense(exp)) return false;
       const expDate = (exp.date || '').slice(0, 10);
       return expDate >= currentWeekMonStr && expDate <= currentWeekSunStr;
     });
@@ -400,6 +400,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   const periodExpenses = useMemo(() => {
     return groupedExpenses.filter(ge => {
       if (ge.category === 'Transfer' || ge.items?.some(i => i.category === 'Transfer')) return false;
+      if (isAdjustmentExpense(ge)) return false;
       if (ge.isSettlementGroup || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'settlement') return false;
       if (ge.category?.toLowerCase() === 'refund') return false;
       if (ge.date < activeDateRange.startDate || ge.date > activeDateRange.endDate) return false;
@@ -413,6 +414,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   const prevPeriodExpenses = useMemo(() => {
     return groupedExpenses.filter(ge => {
       if (ge.category === 'Transfer' || ge.items?.some(i => i.category === 'Transfer')) return false;
+      if (isAdjustmentExpense(ge)) return false;
       if (ge.isSettlementGroup || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'settlement') return false;
       if (ge.category?.toLowerCase() === 'refund') return false;
       if (ge.date < prevDateRange.startDate || ge.date > prevDateRange.endDate) return false;
@@ -554,6 +556,7 @@ export default function Analytics({ onNavigate, initialArg, onClearViewArg }: An
   const basePeriodExpenses = useMemo(() => {
     return groupedExpenses.filter(ge => {
       if (ge.category === 'Transfer' || ge.items?.some(i => i.category === 'Transfer')) return false;
+      if (isAdjustmentExpense(ge)) return false;
       if (ge.isSettlementGroup || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'settlement') return false;
       if (ge.category?.toLowerCase() === 'refund') return false;
       if (selectedDate) {

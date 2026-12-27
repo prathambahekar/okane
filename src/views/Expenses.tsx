@@ -1,10 +1,11 @@
 import { useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Plus, ArrowUpRight, ArrowDownLeft, ReceiptText, Filter, X, Layers, RotateCcw, Camera } from 'lucide-react';
+import { Plus, ArrowUpRight, ArrowDownLeft, ReceiptText, Filter, X, Layers, RotateCcw, Camera, Inbox } from 'lucide-react';
 import { useStore } from '../store';
 import type { Expense, GroupedExpense } from '../types';
-import { cleanExpenseDescription, getGroupSettlementStatus, groupExpenses } from '../utils';
+import { cleanExpenseDescription, getGroupSettlementStatus, groupExpenses, isAdjustmentExpense, isUnsortedExpense, UNSORTED_CATEGORY } from '../utils';
 import ExpenseModal from '../components/ExpenseModal';
+import QuickCaptureModal from '../components/QuickCaptureModal';
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { ExpenseFilterBar } from '../components/expense/ExpenseFilterBar';
@@ -51,6 +52,16 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
     }
 
     const timer = setTimeout(() => {
+      if (initialArg.toLowerCase() === 'unsorted') {
+        setCatFilter(UNSORTED_CATEGORY);
+        onClearViewArg?.();
+        return;
+      }
+      if (initialArg.toLowerCase() === 'quick-capture') {
+        setShowQuickCapture(true);
+        onClearViewArg?.();
+        return;
+      }
       const foundExp = expenses.find(e => e.id === initialArg);
       if (foundExp) {
         const foundGe = grouped.find(ge => ge.id === foundExp.id || (foundExp.groupId && ge.groupId === foundExp.groupId) || ge.items?.some(it => it.id === foundExp.id));
@@ -67,10 +78,15 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
     return () => clearTimeout(timer);
   }, [initialArg, expenses, grouped, onClearViewArg]);
   const [showAdd, setShowAdd] = useState(false);
+  const [showQuickCapture, setShowQuickCapture] = useState(false);
   const [delId, setDelId] = useState<string | null>(null);
   const [undoExpId, setUndoExpId] = useState<string | null>(null);
   const [collapsedDates, setCollapsedDates] = useState<Record<string, boolean>>({});
   const [displayLimit, setDisplayLimit] = useState(120);
+
+  const unsortedCount = useMemo(() => {
+    return grouped.filter(ge => isUnsortedExpense(ge)).length;
+  }, [grouped]);
 
   const activeFilterCount = (catFilter ? 1 : 0) + (typeFilter ? 1 : 0) + (walletFilter ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
 
@@ -238,9 +254,9 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
         groups.push(group);
       }
       group.items.push(ge);
-      if (ge.flow === 'out' && ge.category !== 'Transfer') {
+      if (ge.flow === 'out' && ge.category !== 'Transfer' && !isAdjustmentExpense(ge)) {
         group.totalOut += ge.totalAmount;
-      } else if (ge.flow === 'in' && ge.category !== 'Transfer') {
+      } else if (ge.flow === 'in' && ge.category !== 'Transfer' && !isAdjustmentExpense(ge)) {
         group.totalIn += ge.totalAmount;
       }
     }
@@ -374,6 +390,15 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
               <span>Scan Bill</span>
             </button>
           )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowQuickCapture(true)}
+            title="Save amount quickly to Unsorted inbox"
+          >
+            <Inbox size={15} />
+            <span>Quick Capture</span>
+          </button>
           <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
             <Plus size={16} /> Add Expense
           </button>
@@ -417,6 +442,58 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
             <span>Received</span>
           </button>
         </div>
+
+        {/* Unsorted Inbox Quick Bar */}
+        {(unsortedCount > 0 || catFilter === UNSORTED_CATEGORY) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setCatFilter(catFilter === UNSORTED_CATEGORY ? '' : UNSORTED_CATEGORY)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: 'var(--fs-xs)',
+                fontWeight: 600,
+                background: catFilter === UNSORTED_CATEGORY ? '#F59E0B' : 'rgba(245, 158, 11, 0.12)',
+                color: catFilter === UNSORTED_CATEGORY ? '#09090b' : '#F59E0B',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+              title="Filter to Quick Capture entries waiting to be sorted"
+            >
+              <Inbox size={13} />
+              <span>
+                {catFilter === UNSORTED_CATEGORY
+                  ? `Showing Unsorted (${unsortedCount})`
+                  : `Inbox · ${unsortedCount} unsorted`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowQuickCapture(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 11px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: 'var(--fs-xs)',
+                fontWeight: 600,
+                background: 'var(--surface2)',
+                color: 'var(--text-2)',
+                border: '1px solid var(--border)',
+                cursor: 'pointer',
+              }}
+            >
+              <Plus size={13} />
+              <span>Quick Capture</span>
+            </button>
+          </div>
+        )}
 
         {/* Active Filter Chips Only (Accent Themed) */}
         {activeFilterCount > 0 && (
@@ -653,6 +730,7 @@ export default function Expenses({ initialArg, onClearViewArg }: { initialArg?: 
 
       <AnimatePresence>
         {showAdd && <ExpenseModal key="add-modal" onClose={() => setShowAdd(false)} />}
+        <QuickCaptureModal key="quick-capture-modal" isOpen={showQuickCapture} onClose={() => setShowQuickCapture(false)} />
         {editExp && <ExpenseModal key="edit-modal" expense={editExp} onClose={() => setEditExp(null)} />}
         {selectedDetailGe && (
           <ExpenseDetailDrawer

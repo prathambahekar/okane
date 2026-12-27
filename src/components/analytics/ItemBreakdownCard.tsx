@@ -11,7 +11,7 @@ import {
   Users,
   FileText,
 } from 'lucide-react';
-import { fmtMoney, type GroupedExpense, getGroupedExpenseAmount, type SpendingMode } from '../../utils';
+import { fmtMoney, type GroupedExpense, getGroupedExpenseAmount, type SpendingMode, isAdjustmentExpense } from '../../utils';
 import CategoryIcon from '../CategoryIcon';
 import { renderWalletIcon } from '../WalletIconRenderer';
 import { useStore } from '../../store';
@@ -81,7 +81,7 @@ export const ItemBreakdownCard: React.FC<ItemBreakdownCardProps> = ({
 
     expenses.forEach((ge) => {
       if (ge.flow !== 'out') return;
-      if (ge.category === 'Transfer' || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'refund') return;
+      if (ge.category === 'Transfer' || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'refund' || isAdjustmentExpense(ge)) return;
 
       const amt = getGroupedExpenseAmount(ge, spendingMode);
       if (amt <= 0) return;

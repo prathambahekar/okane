@@ -1,7 +1,7 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { Users, Inbox } from 'lucide-react';
 import CategoryIcon from '../CategoryIcon';
-import { fmtMoney, resolveCategoryMeta, cleanSettlementDescription, type GroupedExpense } from '../../utils';
+import { fmtMoney, resolveCategoryMeta, cleanSettlementDescription, isUnsortedExpense, type GroupedExpense } from '../../utils';
 import type { Expense, Friend, Wallet, Category, Settlement } from '../../types';
 import { SmartExpenseMeta } from './SmartExpenseMeta';
 import SettlementBadge from '../common/SettlementBadge';
@@ -34,6 +34,7 @@ export const ExpenseMobileCard: React.FC<Props> = React.memo(({
   settlementObj,
 }) => {
   const isTransfer = ge.category === 'Transfer' || ge.items.some((i: Expense) => i.category === 'Transfer');
+  const isUnsorted = isUnsortedExpense(ge);
   const isIn = ge.flow === 'in' && !isTransfer;
   const rawFriends = ge.friendIds.map((fid: string) => friendsMap.get(fid)).filter((f): f is Friend => Boolean(f));
   const vendorId = ge.vendorId || ge.items.find((i: Expense) => i.vendorId)?.vendorId;
@@ -109,7 +110,29 @@ export const ExpenseMobileCard: React.FC<Props> = React.memo(({
                 <SettlementBadge ge={ge} settlementObj={settlementObj} />
               )}
 
-              {!ge.isSettlementGroup && !isTransfer && groupStatus.statusKey !== 'none' && groupStatus.statusLabel && (
+              {!ge.isSettlementGroup && isUnsorted && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    padding: '2px 7px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: 'var(--fs-caption)',
+                    fontWeight: 600,
+                    background: 'rgba(245, 158, 11, 0.14)',
+                    color: '#F59E0B',
+                    border: '1px solid rgba(245, 158, 11, 0.28)',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Inbox size={10} />
+                  <span>Unsorted</span>
+                </span>
+              )}
+
+              {!ge.isSettlementGroup && !isTransfer && !isUnsorted && groupStatus.statusKey !== 'none' && groupStatus.statusLabel && (
                 <span
                   className={`tx-status-pill status-${groupStatus.statusKey}`}
                   style={{

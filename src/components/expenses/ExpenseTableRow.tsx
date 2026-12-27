@@ -1,10 +1,10 @@
 import React from 'react';
 import {
-  Users, RotateCcw, Edit2, Trash2,
+  Users, RotateCcw, Edit2, Trash2, Inbox,
   Wallet as WalletIcon
 } from 'lucide-react';
 import CategoryIcon from '../CategoryIcon';
-import { fmtMoney, friendInitial, getAvatarStyle, resolveCategoryMeta, cleanSettlementDescription, type GroupedExpense } from '../../utils';
+import { fmtMoney, friendInitial, getAvatarStyle, resolveCategoryMeta, cleanSettlementDescription, isUnsortedExpense, type GroupedExpense } from '../../utils';
 import type { Expense, Friend, Wallet, Category, Settlement } from '../../types';
 import { renderWalletIcon } from '../WalletIconRenderer';
 import SettlementBadge from '../common/SettlementBadge';
@@ -65,6 +65,7 @@ export const ExpenseTableRow: React.FC<Props> = React.memo(({
   }
 
   const isTransfer = ge.category === 'Transfer' || ge.items.some((i: Expense) => i.category === 'Transfer');
+  const isUnsorted = isUnsortedExpense(ge);
   const isIn = ge.flow === 'in' && !isTransfer;
   const friendsInGroup = ge.friendIds.map((fid: string) => friendsMap.get(fid)).filter(Boolean);
   const vendorId = ge.vendorId || ge.items.find((i: Expense) => i.vendorId)?.vendorId;
@@ -110,6 +111,25 @@ export const ExpenseTableRow: React.FC<Props> = React.memo(({
                 </span>
                 {ge.isSettlementGroup ? (
                   <SettlementBadge ge={ge} settlementObj={settlementObj} />
+                ) : isUnsorted ? (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: 'var(--fs-caption)',
+                      fontWeight: 600,
+                      background: 'rgba(245, 158, 11, 0.14)',
+                      color: '#F59E0B',
+                      border: '1px solid rgba(245, 158, 11, 0.28)',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Inbox size={11} /> Unsorted
+                  </span>
                 ) : (
                   !isTransfer && ge.isSplit && (
                     <span

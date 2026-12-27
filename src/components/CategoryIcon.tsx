@@ -81,6 +81,8 @@ import {
   Hammer,
   Luggage,
   Compass,
+  Scale,
+  Inbox,
   type LucideProps
 } from 'lucide-react';
 
@@ -206,6 +208,8 @@ export const AVAILABLE_ICONS: AvailableCategoryIcon[] = [
   { id: 'insurance', label: 'Insurance / Policy / Protection / Security', Icon: ShieldCheck },
   { id: 'charity', label: 'Charity / Donation / NGO / Relief', Icon: Heart },
   { id: 'transfer', label: 'Transfer / Send / Movement / Wire', Icon: ArrowLeftRight },
+  { id: 'adjustment', label: 'Adjustment / Reconcile / Balance Reset', Icon: Scale },
+  { id: 'unsorted', label: 'Unsorted / Inbox / Quick Capture', Icon: Inbox },
   { id: 'other', label: 'Other / Miscellaneous / Tags / General', Icon: Tag },
 ];
 
@@ -518,6 +522,10 @@ const iconMap: Record<string, React.ElementType> = {
   fees: Percent,
   insurance: ShieldCheck,
   charity: Heart,
+  adjustment: Scale,
+  reconcile: Scale,
+  unsorted: Inbox,
+  inbox: Inbox,
   transfer: ArrowLeftRight,
   transferring: ArrowLeftRight,
   move: ArrowLeftRight,

@@ -144,12 +144,31 @@ html, body, #root {
   background: var(--bg);
   color: var(--text);
   font-size: var(--fs-md);
-  line-height: 1.5;
+  line-height: 1.42;
+  letter-spacing: -0.008em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   touch-action: manipulation;
   overscroll-behavior-y: none;
+}
+
+h1, h2, h3, .page-title, .modal-title {
+  letter-spacing: -0.024em;
+}
+
+.page-title {
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+}
+
+.quick-stats-card-value,
+.mobile-expense-amount,
+.dashboard-hero-balance {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Allow normal text selection inside input fields and textareas */

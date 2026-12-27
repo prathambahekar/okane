@@ -56,6 +56,10 @@ export async function withTimeout<T>(
 // 5. Utility: Parse raw Firestore / network errors into user-friendly messages
 export function formatFirebaseErrorMessage(err: unknown): string {
   if (!err) return 'Unknown error';
+  const rawCode =
+    typeof err === 'object' && err !== null && 'code' in err && typeof (err as { code: unknown }).code === 'string'
+      ? (err as { code: string }).code
+      : '';
   const rawMsg = err instanceof Error ? err.message : String(err);
 
   let message = rawMsg;
@@ -68,22 +72,35 @@ export function formatFirebaseErrorMessage(err: unknown): string {
     // raw string
   }
 
-  if (
-    message.includes('Cloud Firestore API has not been used') ||
-    message.includes('api/firestore.googleapis.com')
-  ) {
-    return 'Firestore API is disabled for project "okanecaraxes". Please open Google Cloud Console or Firebase Console to enable Cloud Firestore.';
+  const combined = `${rawCode} ${message}`;
+  const projectId = firebaseConfig.projectId || 'your-project';
+
+  if (combined.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized for Google Sign-In. Add it in Firebase Console → Authentication → Settings → Authorized domains for project "${projectId}".`;
   }
-  if (message.includes('client is offline') || message.includes('unavailable')) {
+  if (combined.includes('auth/popup-blocked')) {
+    return 'Google Sign-In popup was blocked by your browser. Allow popups for this site and try again.';
+  }
+  if (combined.includes('auth/popup-closed-by-user')) {
+    return 'Google Sign-In was cancelled before completing.';
+  }
+  if (
+    combined.includes('Cloud Firestore API has not been used') ||
+    combined.includes('api/firestore.googleapis.com')
+  ) {
+    return `Firestore API is disabled for project "${projectId}". Please open Google Cloud Console or Firebase Console to enable Cloud Firestore.`;
+  }
+  if (combined.includes('client is offline') || combined.includes('unavailable')) {
     return 'Firestore is unreachable or offline. Please check your internet connection or verify Firestore database exists in Firebase Console.';
   }
-  if (message.includes('timed out') || message.includes('timeout')) {
+  if (combined.includes('timed out') || combined.includes('timeout')) {
     return 'Cloud sync timed out. Firestore did not respond in time.';
   }
-  if (message.includes('Missing or insufficient permissions') || message.includes('PERMISSION_DENIED')) {
+  if (combined.includes('Missing or insufficient permissions') || combined.includes('PERMISSION_DENIED')) {
     return 'Permission denied by Firestore security rules or database not created.';
   }
-  if (message.includes('quota') || message.includes('RESOURCE_EXHAUSTED')) {
+  if (combined.includes('quota') || combined.includes('RESOURCE_EXHAUSTED')) {
     return 'Firestore quota exceeded. Please try again later.';
   }
   return message.length > 140 ? message.slice(0, 140) + '...' : message;

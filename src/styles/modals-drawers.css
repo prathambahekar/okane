@@ -1135,7 +1135,7 @@
 }
 
 .drawer-card-sub {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  font-family: var(--font-sans) !important;
   font-size: var(--fs-xs) !important;
   font-weight: 500 !important;
   color: var(--text-2) !important;

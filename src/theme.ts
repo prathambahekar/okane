@@ -148,7 +148,16 @@ export function buildTheme(mode: 'light' | 'dark', accent: AccentPreset = 'monoc
       divider: mode === 'dark' ? 'rgba(38, 38, 38, 0.8)' : '#e5e7eb',
     },
     typography: {
-      fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Plus Jakarta Sans', 'Segoe UI', system-ui, Helvetica, Arial, sans-serif",
+      h1: { fontSize: '34px', fontWeight: 700, letterSpacing: '-0.032em', lineHeight: 1.12 },
+      h2: { fontSize: '28px', fontWeight: 700, letterSpacing: '-0.026em', lineHeight: 1.18 },
+      h3: { fontSize: '22px', fontWeight: 700, letterSpacing: '-0.022em', lineHeight: 1.22 },
+      h4: { fontSize: '17px', fontWeight: 600, letterSpacing: '-0.014em', lineHeight: 1.3 },
+      subtitle1: { fontSize: '15px', fontWeight: 500, letterSpacing: '-0.008em', lineHeight: 1.38 },
+      body1: { fontSize: '15px', fontWeight: 400, letterSpacing: '-0.006em', lineHeight: 1.42 },
+      body2: { fontSize: '13px', fontWeight: 400, letterSpacing: '0em', lineHeight: 1.38 },
+      button: { fontWeight: 600, letterSpacing: '-0.008em', textTransform: 'none' },
+      caption: { fontSize: '11px', fontWeight: 500, letterSpacing: '0.012em', lineHeight: 1.27 },
     },
     shape: {
       borderRadius: 20,

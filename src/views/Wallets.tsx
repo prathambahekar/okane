@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   MoreVertical,
+  Scale,
 } from 'lucide-react';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -23,12 +24,13 @@ import type { Wallet, Expense, Settlement } from '../types';
 import { walletBalance, expenseFlow, monthKey } from '../db';
 import DesktopSearchBar from '../components/DesktopSearchBar';
 import SettlementBadge from '../components/common/SettlementBadge';
-import { fmtMoney, fmtDate, typeLabel, statusLabel, groupExpenses, resolveCategoryMeta, cleanSettlementDescription, currencySymbol, type GroupedExpense } from '../utils';
+import { fmtMoney, fmtDate, typeLabel, statusLabel, groupExpenses, resolveCategoryMeta, cleanSettlementDescription, currencySymbol, isAdjustmentExpense, type GroupedExpense } from '../utils';
 import WalletModal from '../components/WalletModal';
 import { renderWalletIcon } from '../components/WalletIconRenderer';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ExpenseModal from '../components/ExpenseModal';
 import TransferModal from '../components/TransferModal';
+import ReconcileWalletModal from '../components/ReconcileWalletModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import SettlementDetailModal from '../components/SettlementDetailModal';
 import CategoryIcon from '../components/CategoryIcon';
@@ -87,6 +89,7 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
   }, [initialArg, wallets, onClearViewArg]);
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferFromId, setTransferFromId] = useState<string | undefined>(undefined);
+  const [reconcileWallet, setReconcileWallet] = useState<Wallet | null>(null);
 
   const handleDelete = (id: string) => {
     if (!deleteWallet(id)) {
@@ -182,7 +185,7 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
 
   const walletMonthSpend = useMemo(() => {
     return walletExpenses
-      .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid')
+      .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid' && !isAdjustmentExpense(e))
       .reduce((s, e) => s + Number(e.amount), 0) +
       walletSettlements
         .filter(s => monthKey(s.date) === thisKey && s.amount < 0)
@@ -191,7 +194,7 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
 
   const walletMonthIn = useMemo(() => {
     return walletExpenses
-      .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'in' && e.status !== 'unpaid')
+      .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'in' && e.status !== 'unpaid' && !isAdjustmentExpense(e))
       .reduce((s, e) => s + Number(e.amount), 0) +
       walletSettlements
         .filter(s => monthKey(s.date) === thisKey && s.amount > 0)
@@ -208,7 +211,7 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
       const wExpCount = wExpenses.length + wSettlements.length;
 
       const wSpend = wExpenses
-        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid')
+        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid' && !isAdjustmentExpense(e))
         .reduce((s, e) => s + Number(e.amount), 0) +
         wSettlements
           .filter(s => monthKey(s.date) === thisKey && s.amount < 0)
@@ -568,26 +571,38 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
                   </div>
                 </div>
 
-                <button
-                  className="btn-icon"
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 'var(--radius-full)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--surface2)',
-                    color: 'var(--text)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onClick={() => setSelectedWalletForTx(null)}
-                  title="Close"
-                  aria-label="Close"
-                >
-                  <X size={16} />
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn-header-pill"
+                    onClick={() => setReconcileWallet(activeWallet)}
+                    title="Adjust balance to match your real account"
+                    style={{ height: 32, padding: '0 10px', fontSize: 'var(--fs-caption)', gap: 5 }}
+                  >
+                    <Scale size={13} />
+                    <span>Reconcile</span>
+                  </button>
+                  <button
+                    className="btn-icon"
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 'var(--radius-full)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--surface2)',
+                      color: 'var(--text)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                    onClick={() => setSelectedWalletForTx(null)}
+                    title="Close"
+                    aria-label="Close"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
               </div>
 
               {/* Monthly Stats Bar - Two balanced stat cards */}
@@ -807,7 +822,13 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
                     const descLower = (tx.description || '').toLowerCase();
                     if (descLower.includes('zepto') || descLower.includes('zeptoo') || descLower.includes('blinkit') || descLower.includes('instamart')) {
                       effectiveCategory = 'Groceries';
-                    } else if ((descLower.includes('from idbi') || descLower.startsWith('from ') || tx.flow === 'in') && !tx.isSettlement && tx.category !== 'Transfer') {
+                    } else if (
+                      (descLower.includes('from idbi') || descLower.startsWith('from ') || tx.flow === 'in') &&
+                      !tx.isSettlement &&
+                      tx.category !== 'Transfer' &&
+                      tx.category !== 'Adjustment' &&
+                      tx.category !== 'Unsorted'
+                    ) {
                       effectiveCategory = 'Income';
                     }
 
@@ -1005,6 +1026,11 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
         onClose={() => setShowTransfer(false)}
         defaultFromWalletId={transferFromId}
       />
+      <ReconcileWalletModal
+        isOpen={Boolean(reconcileWallet)}
+        wallet={reconcileWallet}
+        onClose={() => setReconcileWallet(null)}
+      />
 
       {delId && (
         <ConfirmDialog
@@ -1097,6 +1123,25 @@ export default function Wallets({ initialArg, onClearViewArg }: { initialArg?: s
           },
         }}
       >
+        <MenuItem
+          onClick={() => {
+            if (menuWallet) setReconcileWallet(menuWallet);
+            handleMenuClose();
+          }}
+          sx={{
+            fontSize: 'var(--fs-sm)',
+            py: 1,
+            px: 1.5,
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <Scale size={15} style={{ color: 'var(--text-2)', flexShrink: 0 }} />
+          <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-medium)' }}>Reconcile Balance</span>
+        </MenuItem>
         <MenuItem
           onClick={() => {
             if (menuWallet) setEditW(menuWallet);

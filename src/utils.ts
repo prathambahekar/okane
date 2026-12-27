@@ -2,6 +2,25 @@ import { CURRENCIES } from './db';
 import type { Expense, ExpenseFlow, ExpenseType, Wallet, Friend, Category, Settlement } from './types';
 import { expenseFlow, personalNetAmount } from './db';
 
+export const ADJUSTMENT_CATEGORY = 'Adjustment';
+export const UNSORTED_CATEGORY = 'Unsorted';
+
+export function isAdjustmentExpense(item: { category?: string; items?: Array<{ category?: string }> }): boolean {
+  if ((item.category || '').trim().toLowerCase() === 'adjustment') return true;
+  if (Array.isArray(item.items) && item.items.some(i => (i.category || '').trim().toLowerCase() === 'adjustment')) {
+    return true;
+  }
+  return false;
+}
+
+export function isUnsortedExpense(item: { category?: string; items?: Array<{ category?: string }> }): boolean {
+  if ((item.category || '').trim().toLowerCase() === 'unsorted') return true;
+  if (Array.isArray(item.items) && item.items.some(i => (i.category || '').trim().toLowerCase() === 'unsorted')) {
+    return true;
+  }
+  return false;
+}
+
 export function currencySymbol(currency: string): string {
   if (!currency) return '₹';
   const c = CURRENCIES.find(x => x.code === currency || x.symbol === currency);
@@ -851,6 +870,26 @@ export function resolveCategoryMeta(
       icon: 'transfer',
       bg: 'rgba(99, 102, 241, 0.12)',
       border: 'rgba(99, 102, 241, 0.25)',
+    };
+  }
+
+  if (normCat === 'adjustment') {
+    return {
+      name: 'Adjustment',
+      color: 'var(--text-2)',
+      icon: 'adjustment',
+      bg: 'rgba(148, 163, 184, 0.14)',
+      border: 'rgba(148, 163, 184, 0.28)',
+    };
+  }
+
+  if (normCat === 'unsorted') {
+    return {
+      name: 'Unsorted',
+      color: '#F59E0B',
+      icon: 'unsorted',
+      bg: 'rgba(245, 158, 11, 0.14)',
+      border: 'rgba(245, 158, 11, 0.28)',
     };
   }
 

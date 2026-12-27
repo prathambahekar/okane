@@ -111,6 +111,7 @@ export default function MonthlySpendingTrend({ expenses, currency, onNavigate, o
 
   // Expense amount calculator according to filterScope
   const getExpenseAmount = useCallback((e: Expense) => {
+    if ((e.category || '').trim().toLowerCase() === 'adjustment' && filterScope !== e.category) return 0;
     if (filterScope === 'personal') {
       return personalNetAmount(e);
     } else if (filterScope === 'all') {

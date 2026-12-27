@@ -7,6 +7,7 @@ import {
   Handshake,
   Users,
   Search,
+  Scale,
 } from 'lucide-react';
 import { useStore } from '../store';
 import type { Wallet, Expense, Settlement } from '../types';
@@ -19,6 +20,7 @@ import {
   groupExpenses,
   resolveCategoryMeta,
   cleanSettlementDescription,
+  isAdjustmentExpense,
   type GroupedExpense,
 } from '../utils';
 import { renderWalletIcon } from './WalletIconRenderer';
@@ -29,6 +31,7 @@ import { ExpenseDetailDrawer } from './ExpenseDetailDrawer';
 import SettlementDetailModal from './SettlementDetailModal';
 import { SmartExpenseMeta } from './expenses/SmartExpenseMeta';
 import CategoryIcon from './CategoryIcon';
+import ReconcileWalletModal from './ReconcileWalletModal';
 import { useBackButtonModal, BackPriority } from '../utils/backHandler';
 
 interface WalletDetailDrawerProps {
@@ -53,6 +56,7 @@ export default function WalletDetailDrawer({
   const [selectedSettlement, setSelectedSettlement] = useState<Settlement | null>(null);
   const [editExp, setEditExp] = useState<Expense | null>(null);
   const [undoStlId, setUndoStlId] = useState<string | null>(null);
+  const [showReconcile, setShowReconcile] = useState(false);
 
   const categoriesMap = useMemo(
     () => new Map((settings?.categories || []).map(c => [c.name, c])),
@@ -155,7 +159,7 @@ export default function WalletDetailDrawer({
   const walletMonthSpend = useMemo(() => {
     return (
       walletExpenses
-        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid')
+        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'out' && e.status !== 'unpaid' && !isAdjustmentExpense(e))
         .reduce((s, e) => s + Number(e.amount), 0) +
       walletSettlements
         .filter(s => monthKey(s.date) === thisKey && s.amount < 0)
@@ -166,7 +170,7 @@ export default function WalletDetailDrawer({
   const walletMonthIn = useMemo(() => {
     return (
       walletExpenses
-        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'in' && e.status !== 'unpaid')
+        .filter(e => monthKey(e.date) === thisKey && expenseFlow(e) === 'in' && e.status !== 'unpaid' && !isAdjustmentExpense(e))
         .reduce((s, e) => s + Number(e.amount), 0) +
       walletSettlements
         .filter(s => monthKey(s.date) === thisKey && s.amount > 0)
@@ -253,26 +257,38 @@ export default function WalletDetailDrawer({
               </div>
             </div>
 
-            <button
-              className="btn-icon"
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--border)',
-                background: 'var(--surface2)',
-                color: 'var(--text)',
-                display: 'grid',
-                placeItems: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              onClick={onClose}
-              title="Close"
-              aria-label="Close"
-            >
-              <X size={16} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="btn-header-pill"
+                onClick={() => setShowReconcile(true)}
+                title="Adjust balance to match your real account"
+                style={{ height: 32, padding: '0 10px', fontSize: 'var(--fs-caption)', gap: 5 }}
+              >
+                <Scale size={13} />
+                <span>Reconcile</span>
+              </button>
+              <button
+                className="btn-icon"
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 'var(--radius-full)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface2)',
+                  color: 'var(--text)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+                onClick={onClose}
+                title="Close"
+                aria-label="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
           {/* Monthly Stats Bar - Two balanced stat cards */}
@@ -546,7 +562,9 @@ export default function WalletDetailDrawer({
                     descLower.startsWith('from ') ||
                     tx.flow === 'in') &&
                   !tx.isSettlement &&
-                  tx.category !== 'Transfer'
+                  tx.category !== 'Transfer' &&
+                  tx.category !== 'Adjustment' &&
+                  tx.category !== 'Unsorted'
                 ) {
                   effectiveCategory = 'Income';
                 }
@@ -844,6 +862,12 @@ export default function WalletDetailDrawer({
           onClose={() => setUndoStlId(null)}
         />
       )}
+
+      <ReconcileWalletModal
+        isOpen={showReconcile}
+        wallet={wallet}
+        onClose={() => setShowReconcile(false)}
+      />
     </div>,
     document.body
   );

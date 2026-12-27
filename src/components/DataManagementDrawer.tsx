@@ -18,6 +18,8 @@ import {
   Cloud,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
+import { formatFirebaseErrorMessage } from '../firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { useStore } from '../store';
 import { generateSQLDumpString, downloadFile, parseBackupContent } from '../db';
 import { Capacitor } from '@capacitor/core';
@@ -214,8 +216,7 @@ export default function DataManagementDrawer({
         showToast(`Signed in as ${loggedUser.displayName || loggedUser.email}`);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign-in cancelled';
-      setErrorMsg(message);
+      setErrorMsg(formatFirebaseErrorMessage(err));
     }
   };
 
@@ -736,7 +737,11 @@ export default function DataManagementDrawer({
                     </button>
                     {syncError.includes('Firebase Console') && (
                       <a
-                        href="https://console.firebase.google.com"
+                        href={
+                          syncError.includes('Authorized domains')
+                            ? `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`
+                            : `https://console.firebase.google.com/project/${firebaseConfig.projectId}`
+                        }
                         target="_blank"
                         rel="noreferrer"
                         style={{

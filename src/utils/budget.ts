@@ -1,6 +1,6 @@
 import type { Category, Settings, AppDB } from '../types';
 import { monthKey } from '../db';
-import { getGroupedExpenseAmount, groupExpenses } from '../utils';
+import { getGroupedExpenseAmount, groupExpenses, isAdjustmentExpense } from '../utils';
 
 export interface CategoryBudgetStatus {
   category: Category;
@@ -93,7 +93,7 @@ export function calculateCategoryBudgetStatus(
 
   const grouped = groupExpenses(db.expenses || [], db.wallets, db.friends, db.settlements);
   grouped.forEach(ge => {
-    if (ge.category === 'Transfer' || ge.category === 'Settlement' || ge.isSettlementGroup) return;
+    if (ge.category === 'Transfer' || ge.category === 'Settlement' || ge.isSettlementGroup || isAdjustmentExpense(ge)) return;
     if (ge.flow !== 'out') return;
     if (monthKey(ge.date) !== currentMonth) return;
     if (ge.category.toLowerCase() !== categoryName.toLowerCase()) return;

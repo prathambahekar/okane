@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react';
-import { Plus, Users, ReceiptText, ArrowLeftRight, ArrowRight, Eye, EyeOff, CheckCircle2, ArrowUpRight, ArrowDownLeft, ChevronRight, Camera, Calendar } from 'lucide-react';
+import { Plus, Users, ReceiptText, ArrowLeftRight, ArrowRight, Eye, EyeOff, CheckCircle2, ArrowUpRight, ArrowDownLeft, ChevronRight, Camera, Inbox } from 'lucide-react';
 import { useStore } from '../store';
 import { walletBalance, totalWalletBalance, expenseFlow, monthKey, allFriendBalances, unsettledExpensesForFriend } from '../db';
-import { fmtMoney, fmtDateNoYear, friendInitial, getAvatarStyle, groupExpenses, getGroupedExpenseAmount, resolveCategoryMeta, cleanSettlementDescription, type GroupedExpense } from '../utils';
+import { fmtMoney, fmtDateNoYear, friendInitial, getAvatarStyle, groupExpenses, getGroupedExpenseAmount, resolveCategoryMeta, cleanSettlementDescription, isAdjustmentExpense, isUnsortedExpense, UNSORTED_CATEGORY, type GroupedExpense } from '../utils';
 import type { Friend, ViewName, Expense } from '../types';
 import CategoryIcon from '../components/CategoryIcon';
 import CategoryDistributionCard, { type CategoryBreakdownItem } from '../components/analytics/CategoryDistributionCard';
 import TransferModal from '../components/TransferModal';
+import QuickCaptureModal from '../components/QuickCaptureModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import ExpenseModal from '../components/ExpenseModal';
 import SettleModal from '../components/SettleModal';
@@ -31,6 +32,7 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
   const isCardMasked = hideAmounts && !tempReveal;
   const visibleWallets = useMemo(() => wallets.filter(w => !w.isHidden), [wallets]);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [showQuickCapture, setShowQuickCapture] = useState(false);
   const [selectedDetailGe, setSelectedDetailGe] = useState<GroupedExpense | null>(null);
   const [editExp, setEditExp] = useState<Expense | null>(null);
   const [delId, setDelId] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
     let expCount = 0;
     let incCount = 0;
     expenses.forEach(e => {
-      if (monthKey(e.date) === thisKey && e.type === 'personal' && e.status !== 'unpaid' && e.category !== 'Transfer') {
+      if (monthKey(e.date) === thisKey && e.type === 'personal' && e.status !== 'unpaid' && e.category !== 'Transfer' && !isAdjustmentExpense(e)) {
         const amt = Number(e.amount) || 0;
         if (expenseFlow(e) === 'out') {
           spend += amt;
@@ -70,6 +72,7 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
         e.type === 'personal' &&
         e.status !== 'unpaid' &&
         e.category !== 'Transfer' &&
+        !isAdjustmentExpense(e) &&
         expenseFlow(e) === 'out'
       ) {
         const amt = Number(e.amount) || 0;
@@ -161,10 +164,15 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
     return groupExpenses(expenses, db.wallets, db.friends, db.settlements);
   }, [expenses, db.wallets, db.friends, db.settlements]);
 
+  const unsortedCount = useMemo(() => {
+    return allGroupedExpenses.filter(ge => isUnsortedExpense(ge)).length;
+  }, [allGroupedExpenses]);
+
   const { catBreakdown, totalCatSpend } = useMemo(() => {
     const map: Record<string, { amount: number; count: number }> = {};
     allGroupedExpenses.forEach(ge => {
       if (ge.category === 'Transfer' || ge.items?.some(i => i.category === 'Transfer')) return;
+      if (isAdjustmentExpense(ge)) return;
       if (ge.isSettlementGroup || ge.category === 'Settlement' || ge.category?.toLowerCase() === 'settlement') return;
       if (ge.category?.toLowerCase() === 'refund') return;
       if (monthKey(ge.date) !== thisKey) return;
@@ -204,11 +212,12 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => onNavigate('analytics', 'monthly-report')}
-            title="Open Monthly Report"
+            onClick={() => setShowQuickCapture(true)}
+            title="Quick Capture — save now, sort later"
+            aria-label="Quick Capture"
+            style={{ width: 38, height: 38, padding: 0, justifyContent: 'center' }}
           >
-            <Calendar size={15} />
-            <span>Monthly Report</span>
+            <Inbox size={16} />
           </button>
           {Boolean(db.settings?.enableScanBill) && (
             <button
@@ -270,23 +279,24 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
                     type="button"
-                    onClick={() => onNavigate('analytics', 'monthly-report')}
+                    onClick={() => setShowQuickCapture(true)}
                     className="badge pill-chip"
                     style={{
-                      fontSize: 'var(--fs-caption)',
-                      padding: '3px 8px',
+                      width: 26,
+                      height: 24,
+                      padding: 0,
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 4,
+                      justifyContent: 'center',
                       cursor: 'pointer',
                       background: 'var(--accent-soft)',
                       color: 'var(--text)',
                       border: 'none',
                     }}
-                    title="View detailed monthly financial report"
+                    title="Quick Capture — save now, sort later"
+                    aria-label="Quick Capture"
                   >
-                    <Calendar size={11} />
-                    <span>Monthly Report</span>
+                    <Inbox size={13} />
                   </button>
                   <span className="badge pill-chip" style={{ fontSize: 'var(--fs-caption)', padding: '2px 8px' }}>
                     {`${visibleWallets.length} ${visibleWallets.length === 1 ? 'Wallet' : 'Wallets'}`}
@@ -311,17 +321,34 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
                 <div className="text-caption" style={{ display: 'flex', alignItems: 'center' }}>
                   Wallets Breakdown
                 </div>
-                {visibleWallets.length >= 2 && (
-                  <button
-                    type="button"
-                    className="btn-header-pill"
-                    onClick={() => setShowTransfer(true)}
-                    title="Transfer funds between wallets"
-                  >
-                    <ArrowLeftRight size={13} />
-                    <span>Transfer</span>
-                  </button>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {unsortedCount > 0 && (
+                    <button
+                      type="button"
+                      className="btn-header-pill"
+                      onClick={() => onNavigate('expenses', UNSORTED_CATEGORY)}
+                      title="Sort your quick-captured entries"
+                      style={{
+                        background: 'rgba(245, 158, 11, 0.14)',
+                        borderColor: 'rgba(245, 158, 11, 0.3)',
+                        color: '#F59E0B',
+                      }}
+                    >
+                      <span>{unsortedCount} unsorted</span>
+                    </button>
+                  )}
+                  {visibleWallets.length >= 2 && (
+                    <button
+                      type="button"
+                      className="btn-header-pill"
+                      onClick={() => setShowTransfer(true)}
+                      title="Transfer funds between wallets"
+                    >
+                      <ArrowLeftRight size={13} />
+                      <span>Transfer</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="dashboard-wallet-chips-scroll">
                 {visibleWallets.map((w, idx) => {
@@ -758,6 +785,10 @@ export default function Dashboard({ onNavigate, onAddExpense }: Props) {
       <TransferModal
         isOpen={showTransfer}
         onClose={() => setShowTransfer(false)}
+      />
+      <QuickCaptureModal
+        isOpen={showQuickCapture}
+        onClose={() => setShowQuickCapture(false)}
       />
 
       {selectedDetailGe && (
